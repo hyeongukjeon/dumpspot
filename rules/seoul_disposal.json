@@ -1,0 +1,23 @@
+{
+  "checked": "2026-12-15",
+  "note": "Only rules read on an official page are listed. Rules differ by district; confirm with the district office before acting.",
+  "sources": {
+    "geumcheon": {"name": "Geumcheon-gu Office, household waste", "url": "https://www.geumcheon.go.kr/portal/contents.do?key=812", "page_updated": "2026-05-20"},
+    "mapo": {"name": "Mapo-gu Office, waste put-out guide", "url": "https://www.mapo.go.kr/site/main/content/mapo05060501", "page_updated": "2026-10-08"},
+    "mapo_bulky": {"name": "Mapo-gu Office, bulky waste", "url": "https://www.mapo.go.kr/site/main/content/mapo05060502", "page_updated": "2026-01-13"},
+    "law": {"name": "Korean Law Information Center, Annex 1: recyclable items and how to sort them", "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=160907851", "page_updated": null}
+  },
+  "put_out_hours": {
+    "Geumcheon-gu": {"hours": "18:00-24:00, every day except Saturday (22:00-01:00 on main commercial roads)", "place": "In front of your own gate or shop. Not on the sidewalk or next to street trees.", "source": "geumcheon"},
+    "Mapo-gu": {"hours": "18:00-24:00 from November to March, 19:00-24:00 from April to October", "place": "In front of your own home or shop", "source": "mapo"}
+  },
+  "items": {
+    "bag": {"en": "Use the official paid district bag, tie it shut, and put it out only during put-out hours.", "ko": "종량제 규격봉투에 담아 묶고, 정해진 요일과 시간에 내놓기", "source": "mapo"},
+    "cardboard": {"en": "Remove tape, staples and coated parts, fold flat, and keep apart from other paper.", "ko": "테이프·철핀·코팅 부분을 떼고 접어서, 다른 종이류와 섞이지 않게 배출", "source": "law"},
+    "furniture": {"en": "Report it to the neighbourhood office or district website, pay the fee, and attach the sticker before putting it out.", "ko": "동주민센터나 구청 홈페이지에 신고하고 수수료를 낸 뒤 스티커를 붙여 배출", "source": "mapo_bulky"},
+    "styrofoam": {"en": "Empty and rinse it, and remove labels and other materials. Coated or dirty foam is not recyclable.", "ko": "내용물을 비우고 헹군 뒤 상표 등 다른 재질을 떼고 배출. 코팅되거나 오염된 것은 재활용 불가", "source": "law"},
+    "bottle": {"en": "Clear PET drink bottles: empty, remove the label, crush, and close the cap.", "ko": "무색 투명 페트병은 비우고 라벨을 뗀 뒤 압착해 뚜껑을 닫아 배출", "source": "law"},
+    "cup": {"en": "Paper cups: empty, rinse, flatten, and bundle or bag them together.", "ko": "종이컵은 비우고 헹군 뒤 압착해 봉투에 넣거나 묶어서 배출", "source": "law"},
+    "can": {"en": "Empty and rinse, and remove plastic lids and other materials.", "ko": "비우고 헹군 뒤 플라스틱 뚜껑 등 다른 재질을 떼고 배출", "source": "law"}
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DumpSpot 라벨링</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16181b;color:#eceae4;font:16px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header,footer{display:flex;gap:12px;align-items:center;padding:10px 16px;flex-wrap:wrap}header b{font-variant-numeric:tabular-nums}
+#bar{flex:1;height:6px;background:#33373c;border-radius:3px;min-width:120px}#fill{height:100%;background:#f2b632;border-radius:3px}
+main{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+#wrap{position:relative;max-width:100%;max-height:100%;line-height:0}#pic{max-width:100vw;max-height:calc(100vh - 170px);cursor:crosshair;user-select:none}
+.pt{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:3px solid #f2b632;background:#0006;color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer}
+.pt.pile{border-color:#ff5a4e}
+button{font:inherit;color:inherit;background:#2a2e33;border:1px solid #474c52;border-radius:8px;padding:8px 14px;cursor:pointer}button:hover{background:#363b41}
+button.on{background:#f2b632;color:#16181b;border-color:#f2b632}button.on.pile{background:#ff5a4e;border-color:#ff5a4e}
+kbd{opacity:.65;font:13px ui-monospace,monospace;margin-left:6px}.hint{color:#a9a79f;font-size:14px}.sp{flex:1}
+</style></head><body>
+<header><b id="n"></b><div id="bar"><div id="fill"></div></div><span id="st"></span></header>
+<main><div id="wrap"><img id="pic" alt="라벨할 장면"></div></main>
+<footer>
+<button id="small">작은 쓰레기 찍기<kbd>1</kbd></button><button id="pile" class="pile">봉투·박스·큰 쓰레기 찍기<kbd>2</kbd></button>
+<button id="none">쓰레기 없음<kbd>Space</kbd></button><button id="next">저장하고 다음<kbd>Enter</kbd></button>
+<button id="unsure">모르겠음<kbd>0</kbd></button><button id="prev">이전<kbd>←</kbd></button>
+<span class="hint">바닥이나 화단에 버려진 것만 클릭하세요. 사람이 들고 있는 것, 쓰레기통 안에 든 것, 낙엽은 빼요. 점을 다시 누르면 지워져요.</span>
+</footer>
+<script>
+let F=[],L={},i=0,pts=[],mode="small";const $=s=>document.getElementById(s);
+function draw(){document.querySelectorAll(".pt").forEach(e=>e.remove());pts.forEach((p,k)=>{const d=document.createElement("div");d.className="pt "+(p[2]=="pile"?"pile":"");d.style.left=p[0]*100+"%";d.style.top=p[1]*100+"%";d.textContent=k+1;d.onclick=()=>{pts.splice(k,1);draw()};$("wrap").append(d)})}
+function show(){const l=L[F[i]];pts=l?l.points.map(p=>[...p]):[];$("pic").src="/img/"+F[i];const n=Object.keys(L).filter(f=>F.includes(f)).length;
+$("n").textContent=`${i+1} / ${F.length}`;$("fill").style.width=n/F.length*100+"%";$("st").textContent=n==F.length?"모두 끝났어요. 창을 닫아도 돼요.":l?`저장됨: ${({none:"없음",waste:"쓰레기 "+l.points.length+"곳",unsure:"모르겠음"})[l.label]}`:"";draw()}
+function setMode(m){mode=m;$("small").className=m=="small"?"on":"";$("pile").className="pile"+(m=="pile"?" on":"")}
+async function save(label){const r=await fetch("/save",{method:"POST",body:JSON.stringify({frame:F[i],label,points:label=="waste"?pts:[]})});if(!r.ok){$("st").textContent="저장하지 못했어요. 서버가 켜져 있는지 확인하세요.";return}
+L[F[i]]={label,points:label=="waste"?pts:[]};if(i<F.length-1)i++;show()}
+$("pic").onclick=e=>{const b=$("pic").getBoundingClientRect();pts.push([(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,mode]);draw()};
+$("small").onclick=()=>setMode("small");$("pile").onclick=()=>setMode("pile");$("none").onclick=()=>save("none");$("unsure").onclick=()=>save("unsure");
+$("next").onclick=()=>pts.length?save("waste"):$("st").textContent="찍은 곳이 없어요. 쓰레기가 없으면 Space를 누르세요.";$("prev").onclick=()=>{if(i){i--;show()}};
+document.onkeydown=e=>{const k={"1":"small","2":"pile"," ":"none","Enter":"next","0":"unsure","ArrowLeft":"prev"}[e.key];if(k){e.preventDefault();$(k).click()}};
+fetch("/state").then(r=>r.json()).then(s=>{F=s.frames;L=s.labels;i=Math.max(0,F.findIndex(f=>!L[f]));setMode("small");show()});
+</script></body></html>

@@ -1,0 +1,8 @@
+# torch and torchvision: install the CUDA build first, see README
+transformers==5.27.1
+accelerate
+opencv-python
+pillow
+pandas
+pyarrow
+python-dotenv

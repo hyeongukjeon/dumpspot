@@ -1,0 +1,10 @@
+.venv/
+.env
+__pycache__/
+node_modules/
+dist/
+# raw paths, frames, masks and anything not yet blurred stay local
+data/*
+!data/labels.csv
+outputs/
+docs/brief/
