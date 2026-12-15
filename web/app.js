@@ -133,7 +133,7 @@ function drawAbout() {
   <p>This version covers ${meta.minutes} minutes of video and ${meta.photos} photos from ${meta.areas} areas of Seoul: ${meta.frames.toLocaleString("en")} frames and ${meta.sightings} sightings.</p>
   <h2>How often it is right</h2>${e ? `<p>On ${e.n_test} hand-labelled frames from places not used for tuning, ${pc(e.precision)} of flagged frames really showed waste, and it caught about ${pc(e.recall)} of the frames that did. The recall figure is rough, because most frames without detections were never labelled. One person labelled everything, and some scenes were hard to call, such as stock outside a shop.</p><p>The worklist shows the highest scores as the model produced them. Mistakes were left in, so press "Not waste" when you see one. Only a few scenes were held back, to protect people's homes and privacy.</p>` : "<p>Hand labelling is under way. No accuracy figure is claimed until it is finished.</p>"}
   <h2>What it cannot tell you</h2><ul>
-  <li>Who left the waste, or whether a fine applies. A tied district bag is legal during put-out hours.</li>
+  <li>Who left the waste, or whether a fine applies. A tied district bag is legal during put-out hours, and some bags may be the cleaning crew's own, waiting for a truck.</li>
   <li>Exact positions from video. They are estimated along the walk.</li>
   <li>Whether the waste is still there. Each place was seen at the time shown.</li></ul>
   <h2>Privacy</h2><p>Faces and number plates are blurred before anything leaves the analysis computer. Original videos are never published.</p>

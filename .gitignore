@@ -8,6 +8,12 @@ data/*
 !data/labels.csv
 outputs/
 docs/brief/
-# published images: committed only after the blur has been checked by eye
-web/frames/
-web/data/
+# web/frames holds published images only: blurred, and checked by eye on 2026-12-15
+
+# demo video: scripts are kept, media stays local
+video/clips/
+video/stills/
+video/audio/
+video/rec/
+video/hf/
+video/final/

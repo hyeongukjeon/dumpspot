@@ -1,0 +1,16 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "scenes": [
+    {"id": "s1", "text": "Monday, twenty past one in the afternoon. Mokdong, Seoul. This district lets people put their trash out after sunset. This pile is already here."},
+    {"id": "s2", "text": "So are these boxes. And these bags, next to the bins. Anyone walking past can see them. But the crew that could clear them needs a list."},
+    {"id": "s3", "text": "This is DumpSpot. You record a walk on your phone, and it turns the video into that list. Worst places first."},
+    {"id": "s4", "text": "Every marker on the map is the real waste, cut out of the street photo. Open one, and you see what was found, and when. Here, that was outside the district's put-out hours, with a link to the official page. Below that, why it ranks here, and how each item should have been sorted."},
+    {"id": "s5", "text": "The weekly brief is for the crew. Ten places to clear first, ready to print, or to download as a spreadsheet."},
+    {"id": "s6", "gap": 0.5, "text": "Under the hood, we use SAM three, with no training. We just ask it in words. Garbage bag. Cardboard box. Litter on the ground."},
+    {"id": "s7", "gap": 0.75, "text": "The harder question is what isn't waste. A shopping bag in someone's hand. A delivery box on a scooter. A sandbag holding down a traffic cone. So we ask about the look-alikes too, and check what each thing is resting on. That cuts more than four thousand detections down to about nine hundred."},
+    {"id": "s8", "gap": 0.7, "text": "Is it right? We labelled ninety-eight frames by hand, and tested on neighbourhoods we hadn't used for tuning. When DumpSpot flags a frame, it's right seventy-three percent of the time. It finds about half of the frames with waste. It's a small test, and we left the mistakes in. One tap removes them."},
+    {"id": "s9", "text": "Faces and number plates are blurred before any image leaves the laptop."},
+    {"id": "s10", "text": "Next, we want to give this list to one cleaning crew for a month, and measure one thing. How many hours does waste stay on the sidewalk? That's the number DumpSpot is here to bring down."}
+  ]
+}

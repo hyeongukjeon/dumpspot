@@ -70,7 +70,7 @@
         "E14",
         "REF"
       ],
-      "hours": "18:00 to 24:00, not on Saturdays",
+      "hours": "18:00 to 24:00, from 22:00 on main shopping roads, not on Saturdays",
       "start": 18,
       "place": "In front of your own gate or shop, not on the sidewalk or by street trees",
       "source": "geumcheon"
@@ -84,7 +84,7 @@
         "L29",
         "L05"
       ],
-      "hours": "18:00 to 24:00 from November to March, 19:00 to 24:00 from April to October",
+      "hours": "18:00 to 24:00 from November to March, 19:00 to 24:00 from April to October, Sunday to Thursday",
       "start": 18,
       "place": "In front of your own home or shop",
       "source": "mapo"

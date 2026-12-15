@@ -1,0 +1,1 @@
+{"frames": 4211, "photos": 568, "videos": 52, "minutes": 153, "days": 6, "areas": 12, "sightings": 199, "threshold": 0.3, "evaluation": {"threshold": 0.3, "n_test": 49, "n_tune": 49, "precision": 0.727, "recall": 0.497, "big": [10, 15], "small": [10, 14]}}
