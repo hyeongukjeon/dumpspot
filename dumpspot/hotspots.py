@@ -21,17 +21,17 @@ from dumpspot.items import SMALL
 CELL_M = 50
 GAP_S, GAP_M = 7.5, 15          # sightings further apart than this are separate
 LAT0, LON0 = 37.40, 126.80      # grid origin, south-west of every walk
-WEIGHTS = {"cover": 40, "count": 25, "pile": 20, "bulky": 15}
+WEIGHTS = {"cover": 45, "count": 30, "pile": 25}
 
 
 def family(cls: str) -> str:
-    return "small" if cls in SMALL else "bulky" if cls == "furniture" else "bags"
+    return "small" if cls in SMALL else "bags"
 
 
-def parts(cover: float, count: int, pile: bool, bulky: bool) -> dict:
+def parts(cover: float, count: int, pile: bool) -> dict:
     """Points per part. cover = waste pixels / sidewalk pixels, full marks at 10 %; count saturates at 6 items."""
     return {"cover": WEIGHTS["cover"] * min(cover / 0.10, 1), "count": WEIGHTS["count"] * min(count / 6, 1),
-            "pile": WEIGHTS["pile"] * bool(pile), "bulky": WEIGHTS["bulky"] * bool(bulky)}
+            "pile": WEIGHTS["pile"] * bool(pile)}
 
 
 def score(*a) -> float:
@@ -65,7 +65,7 @@ def sightings(items: pd.DataFrame, frames: pd.DataFrame, stats: pd.DataFrame, th
                 out.append({"id": f"{src}_{fam}_{int(b.t * 10):05d}", "source": src, "kind": b.kind, "code": b.code, "place": b.place,
                             "date": b.date, "loc": b.loc, "lat": b.lat, "lon": b.lon, "family": fam, "frame": b.frame, "frames": len(run),
                             "n": n, "pile": pile, "best": b.best, "cover": round(b.cover, 4), "classes": b.classes,
-                            "score": score(b.cover, n, pile, fam == "bulky")})
+                            "score": score(b.cover, n, pile)})
                 run = []
             if r is not None:
                 run.append(r)

@@ -42,7 +42,7 @@ button,select{font:inherit;color:inherit}
 .place{border:0;background:var(--ink);color:#fff;border-radius:4px;padding:5px 9px 3px;font-weight:700;cursor:pointer;white-space:nowrap}
 .place span{color:var(--tactile);margin-left:6px}
 
-#detail{position:absolute;right:0;top:0;bottom:0;width:min(600px,calc(100% - 400px));overflow:auto;background:var(--sheet);box-shadow:-6px 0 24px #1c2f2e33;padding:20px 24px 32px}
+#detail{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(600px,calc(100% - 400px));overflow:auto;background:var(--sheet);box-shadow:-6px 0 24px #1c2f2e33;padding:20px 24px 32px}
 #detail[hidden]{display:none}
 #detail h2{margin:0;font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.02em;padding-right:80px}
 #detail h3{margin:24px 0 6px;font-size:17px}
@@ -76,6 +76,8 @@ button,select{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
 
 @media (max-width:860px){
+  .place{font-size:11px;padding:2px 6px 1px}
+  .place span{margin-left:4px}
   .top{gap:8px 20px;flex-wrap:wrap;padding:12px 16px 8px}
   .work{display:flex;flex-direction:column;overflow:auto}
   #map{order:-1;flex:0 0 44vh}

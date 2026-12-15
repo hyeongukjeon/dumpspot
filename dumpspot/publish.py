@@ -22,7 +22,7 @@ from dumpspot.hotspots import parts
 from dumpspot.segment import Segmenter, unrle
 
 PRIVATE = {"head": ("privacy", "human head"), "face": ("privacy", "face"), "plate": ("privacy", "license plate"), "person": ("privacy", "person")}
-PART_NAMES = {"cover": "Sidewalk covered", "count": "Number of items", "pile": "Piled up", "bulky": "Furniture"}
+PART_NAMES = {"cover": "Sidewalk covered", "count": "Number of items", "pile": "Piled up"}
 WEB = ROOT / "web"
 RULES = json.loads((ROOT / "rules" / "seoul_disposal.json").read_text(encoding="utf-8"))
 
@@ -86,12 +86,14 @@ def main() -> None:
     thr = json.loads((OUT / "run.json").read_text())["threshold"]
     for r in s.itertuples():
         pub, d = codes[r.frame], raw[r.frame]
-        fam = {"small": {"litter", "bottle", "cup", "can"}, "bulky": {"furniture"}}.get(r.family, {"bag", "bag_pile", "cardboard", "styrofoam"})
+        fam = {"small": {"litter", "bottle", "cup", "can"}}.get(r.family, {"bag", "bag_pile", "cardboard", "styrofoam"})
         keep = items[(items.frame == r.frame) & (items.dropped == "") & (items.score >= thr) & items.cls.isin(fam)]
-        mask, boxes = np.zeros((d["h"], d["w"]), bool), []
+        mask, boxes, big = np.zeros((d["h"], d["w"]), bool), [], None
         for k in keep.itertuples():
             hit = next(x for x in d["found"] if x["cls"] == k.cls and x["score"] == k.score and x["box"] == [k.x0, k.y0, k.x1, k.y1])
-            mask |= unrle(hit["rle"], d["h"], d["w"])
+            one = unrle(hit["rle"], d["h"], d["w"])
+            mask |= one
+            big = one if big is None or one.sum() > big.sum() else big
             boxes.append({"cls": k.cls, "score": round(k.score, 2), "box": [round(k.x0 / d["w"], 4), round(k.y0 / d["h"], 4), round(k.x1 / d["w"], 4), round(k.y1 / d["h"], 4)]})
         name = f"{pub}_{r.family}"
         alpha = np.zeros((d["h"], d["w"], 4), np.uint8)
@@ -100,8 +102,12 @@ def main() -> None:
         alpha[edge] = (255, 255, 255, 255)
         Image.fromarray(alpha).save(WEB / "frames" / f"{name}_mask.webp", quality=60)
         ys, xs = np.nonzero(mask)
+        show = mask
+        if len(xs) < 0.3 * np.ptp(xs) * np.ptp(ys):   # items far apart: the picture shows the largest one
+            show = big
+            ys, xs = np.nonzero(show)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-        cut = np.dstack([clean[r.frame], mask.astype(np.uint8) * 255])[y0:y1, x0:x1]
+        cut = np.dstack([clean[r.frame], show.astype(np.uint8) * 255])[y0:y1, x0:x1]
         ci = Image.fromarray(cut)
         ci.thumbnail((160, 160))
         ci.save(WEB / "frames" / f"{name}_cut.webp", quality=85)
@@ -109,7 +115,7 @@ def main() -> None:
         when = m.taken + pd.Timedelta(seconds=float(frames.loc[r.frame, "t"]))
         out.append({"id": name, "frame": pub, "area": r.place, "district": district(r.code), "date": r.date, "time": when.strftime("%H:%M"),
                     "lat": round(r.lat, 5), "lon": round(r.lon, 5), "loc": r.loc, "family": r.family, "score": r.score, "items": int(r.n),
-                    "parts": [[PART_NAMES[k], round(v, 1)] for k, v in parts(r.cover, r.n, r.pile, r.family == "bulky").items()],
+                    "parts": [[PART_NAMES[k], round(v, 1)] for k, v in parts(r.cover, r.n, r.pile).items()],
                     "pile": bool(r.pile), "cover": round(float(min(r.cover, 1)), 3), "seen_frames": int(r.frames), "boxes": boxes, "w": d["w"], "h": d["h"]})
     cells = pd.read_parquet(OUT / "cells.parquet")
     (WEB / "data" / "spots.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")

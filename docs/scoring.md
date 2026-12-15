@@ -6,10 +6,11 @@ A transparent heuristic for deciding where to look first. It is not a standard a
 
 | Part | Points | Why |
 |---|---|---|
-| Waste pixels / sidewalk pixels in the clearest frame, full marks at 10 % | 40 | How much of the walking space is taken |
-| Items seen at once, full marks at 6 | 25 | More items, more collection work |
-| Pile (pile prompt fired, or 3+ bags or boxes together) | 20 | Piles attract more dumping and need a vehicle |
-| Furniture | 15 | Bulky waste must be reported and paid for separately |
+| Waste pixels / sidewalk pixels in the clearest frame, full marks at 10 % | 45 | How much of the walking space is taken |
+| Items seen at once, full marks at 6 | 30 | More items, more collection work |
+| Pile (pile prompt fired, or 3+ bags or boxes together) | 25 | Piles attract more dumping and need a vehicle |
+
+Furniture is not scored. The furniture prompt mostly found cafe chairs, stone blocks and planters, so it is switched off.
 
 If hardly any sidewalk is visible, 5 % of the image is used as the divisor so the share cannot explode.
 

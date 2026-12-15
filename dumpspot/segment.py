@@ -4,7 +4,10 @@ Each image is encoded once, then queried once per prompt. Every instance is kept
 a low floor, so the working threshold can be chosen later on labelled frames without re-running.
 Writes one JSON line per frame (masks as COCO-style RLE) to outputs/detections/<run>.jsonl.
 
-Usage: python -m dumpspot.segment [--sample N] [--run NAME]
+--extra asks a second set of prompts, only on frames where the first pass found possible waste, and
+writes outputs/detections/<run>_extra.jsonl.
+
+Usage: python -m dumpspot.segment [--sample N] [--run NAME] [--extra]
 """
 from __future__ import annotations
 
@@ -47,6 +50,14 @@ PROMPTS = {
     "x_manhole": ("lookalike", "manhole cover"),
     "x_leaves": ("lookalike", "fallen leaves"),
     "x_handbag": ("lookalike", "handbag"),
+}
+# second pass: things that explain away a bag or box once it has been found
+EXTRA = {
+    "x_cover": ("lookalike", "motorcycle cover"),
+    "x_tarp": ("lookalike", "tarpaulin"),
+    "cone": ("context", "traffic cone"),
+    "sign": ("context", "folding sign board"),
+    "truck": ("context", "truck"),
 }
 BATCH = 7  # prompts per pass; fits in 8 GB
 
@@ -106,17 +117,23 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, help="spread this many frames evenly over all sources")
     ap.add_argument("--run", default="full")
+    ap.add_argument("--extra", action="store_true")
     a = ap.parse_args()
     fr = pd.read_parquet(OUT / "frames.parquet")
     fr = fr[~fr.blurry].sort_values(["source", "t"]).reset_index(drop=True)
     if a.sample:
         fr = fr.iloc[np.linspace(0, len(fr) - 1, a.sample).round().astype(int)]
     path = OUT / "detections" / f"{a.run}.jsonl"
+    if a.extra:
+        waste = {k for k, (g, _) in PROMPTS.items() if g == "waste"} - {"furniture"}
+        rows = (json.loads(line) for line in path.open(encoding="utf-8"))
+        fr = fr[fr.frame.isin({r["frame"] for r in rows if any(d["cls"] in waste for d in r["found"])})]
+        path = path.with_stem(f"{a.run}_extra")
     path.parent.mkdir(parents=True, exist_ok=True)
     done = {json.loads(line)["frame"] for line in path.open(encoding="utf-8")} if path.exists() else set()
     todo = [f for f in fr.frame if f not in done]
     print(f"{len(todo)} frames to do, {len(done)} done", flush=True)
-    seg, t0 = Segmenter(), time.time()
+    seg, t0 = Segmenter(EXTRA if a.extra else PROMPTS), time.time()
     with path.open("a", encoding="utf-8") as out:
         for n, name in enumerate(todo, 1):
             im = Image.open(OUT / "frames" / f"{name}.jpg").convert("RGB")

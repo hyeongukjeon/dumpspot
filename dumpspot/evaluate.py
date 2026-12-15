@@ -50,6 +50,10 @@ def main() -> None:
     d = s.merge(l, on="frame")
     unsure = int((d.label == "unsure").sum())
     d = d[d.label != "unsure"]
+    # frames drawn but not labelled, or unsure: the rest of their stratum stands in for them
+    key = ["split", "stratum"]
+    size = s.groupby(key)["weight"].sum()
+    d["weight"] = [size[k] / n for k, n in zip(zip(d["split"], d["stratum"]), d.groupby(key)["frame"].transform("size"))]
     d["best"] = d["frame"].map(items.groupby("frame")["score"].max()).fillna(0)
     tune, test = d[d.split == "tune"], d[d.split == "test"]
     curve = pd.DataFrame([pr(tune, t) for t in GRID])
@@ -57,9 +61,9 @@ def main() -> None:
     res = pr(test, thr)
     ci = {k: interval(test, thr, k) for k in ("precision", "recall")}
     small, big = clicks(test, items, thr, "small"), clicks(test, items, thr, "pile")
-    lines = ["# Evaluation", "", f"{len(d)} frames labelled by hand without seeing model output ({unsure} unsure, left out): "
+    lines = ["# Evaluation", "", f"{len(d)} frames labelled by hand without seeing model output ({unsure} unsure, left out; {len(s) - len(s.merge(l, on='frame'))} drawn but not labelled): "
              f"{len(tune)} from tuning sites, {len(test)} from test sites. No site is in both.", "",
-             f"Threshold chosen on tuning sites: **{thr:.2f}**", "", "## Test sites", "", "| Measure | Value | 95 % interval |", "|---|---|---|",
+             f"Threshold chosen on tuning sites: **{thr:.2f}**", "", "The filter rules (carried, look-alike, ballast, off the ground) were set earlier by looking at unlabelled detections from all sites, so only the threshold is fully held out.", "", "## Test sites", "", "| Measure | Value | 95 % interval |", "|---|---|---|",
              f"| Frame precision | {res['precision']:.2f} | {ci['precision'][0]:.2f} to {ci['precision'][1]:.2f} |",
              f"| Frame recall (weighted) | {res['recall']:.2f} | {ci['recall'][0]:.2f} to {ci['recall'][1]:.2f} |",
              f"| Bags, boxes and large items found | {big[0]} of {big[1]} | |", f"| Small litter found | {small[0]} of {small[1]} | |",

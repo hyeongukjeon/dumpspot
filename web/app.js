@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const get = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 
 const NAMES = {
-  bag: ["bag", "bags"], bag_pile: ["pile of bags", "piles of bags"], cardboard: ["cardboard box", "cardboard boxes"], furniture: ["piece of furniture", "pieces of furniture"],
+  bag: ["bag", "bags"], bag_pile: ["pile of bags", "piles of bags"], cardboard: ["cardboard box", "cardboard boxes"],
   styrofoam: ["foam box", "foam boxes"], litter: ["piece of litter", "pieces of litter"], bottle: ["bottle", "bottles"], cup: ["cup", "cups"], can: ["can", "cans"],
 };
 const RULE_FOR = { bag_pile: "bag" };
@@ -68,6 +68,16 @@ function zoomed() {
   const near = map.getZoom() >= 13.6;
   pins.forEach(p => p.getElement().style.display = near ? "" : "none");
   places.forEach(p => p.getElement().style.display = near ? "none" : "");
+  if (near) return;
+  // neighbouring areas sit close together on the city view: move a label to the nearest free row
+  const put = [];
+  for (const p of places) {
+    const c = map.project(p.getLngLat()), w = p.getElement().offsetWidth, h = p.getElement().offsetHeight + 2;
+    const free = y => put.every(q => Math.abs(q.x - c.x) >= (q.w + w) / 2 + 2 || Math.abs(q.y - y) >= h);
+    let dy = 0;
+    for (let step = 1; !free(c.y + dy) && step < 160; step++) dy = Math.ceil(step / 2) * 4 * (step % 2 ? 1 : -1);
+    put.push({ x: c.x, y: c.y + dy, w }); p.setOffset([0, dy]);
+  }
 }
 
 function open(s, fly = true) {
@@ -96,7 +106,7 @@ function close() { current = null; $("#detail").hidden = true; map.easeTo({ padd
 function drawBrief() {
   const top = spots.filter(s => decisions[s.id] !== "wrong" && decisions[s.id] !== "done").slice(0, 10), b = $("#brief");
   const days = spots.map(s => s.date).sort();
-  const todo = s => s.family === "bulky" ? "Check for a bulky-waste sticker, then collect" : s.family === "small" ? "Sweep" : s.pile ? "Send a truck, post put-out hours" : "Collect, check who the bag belongs to";
+  const todo = s => s.family === "small" ? "Sweep" : s.pile ? "Send a truck, post put-out hours" : "Collect, check who the bag belongs to";
   b.innerHTML = `<h1>Ten places to clear first</h1><p>From walks recorded between ${day(days[0])} and ${day(days.at(-1))}. Places already marked as collected are left out.</p>
   <div class="acts"><button class="act main" id="pr">Print or save as PDF</button><button class="act" id="csv">Download CSV</button></div>
   <div class="scroll"><table><thead><tr><th></th><th>What</th><th>Where</th><th>Seen</th><th>Suggested action</th><th class="num">Score</th></tr></thead><tbody>
@@ -113,15 +123,15 @@ function drawBrief() {
 function drawAbout() {
   const e = meta.evaluation, pc = v => `${Math.round(v * 100)}%`;
   $("#about").innerHTML = `<h1>From a walk to a worklist</h1>
-  <p>District crews mostly hear about dumped waste when someone complains. DumpSpot checks streets before that, using video from a phone carried on an ordinary walk.</p>
+  <p>DumpSpot finds waste on sidewalks without waiting for someone to report it. All it needs is video from a phone carried on an ordinary walk.</p>
   <h2>What happens to a video</h2><ol>
   <li>A frame is taken every 2.5 seconds, about every 3 metres of walking, and gets a position on the map.</li>
-  <li>SAM 3 outlines bags, boxes, furniture and litter from text prompts, with no training on our streets.</li>
+  <li>SAM 3 outlines bags, boxes, bottles and litter from text prompts, with no training on our streets.</li>
   <li>It is also asked about benches, cabinets, sandbags and other look-alikes. If one of those fits the same pixels better, the waste label is dropped.</li>
-  <li>Things people are carrying and things inside bins are removed.</li>
-  <li>Repeated views of the same item become one sighting, scored by sidewalk covered, number of items, piles and furniture.</li></ol>
+  <li>Things people are carrying, things inside bins, and boxes that do not rest on the ground (shop shelves, delivery scooters, vans) are removed. So are sandbags that hold down cones and signs.</li>
+  <li>Repeated views of the same item become one sighting, scored by sidewalk covered, number of items and piles.</li></ol>
   <p>This version covers ${meta.minutes} minutes of video and ${meta.photos} photos from ${meta.areas} areas of Seoul: ${meta.frames.toLocaleString("en")} frames and ${meta.sightings} sightings.</p>
-  <h2>How often it is right</h2>${e ? `<p>On ${e.n_test} hand-labelled frames from places not used for tuning, ${pc(e.precision)} of flagged frames really showed waste, and it caught ${pc(e.recall)} of the frames that did.</p>` : "<p>Hand labelling is under way. No accuracy figure is claimed until it is finished.</p>"}
+  <h2>How often it is right</h2>${e ? `<p>On ${e.n_test} hand-labelled frames from places not used for tuning, ${pc(e.precision)} of flagged frames really showed waste, and it caught about ${pc(e.recall)} of the frames that did. The recall figure is rough, because most frames without detections were never labelled. One person labelled everything, and some scenes were hard to call, such as stock outside a shop.</p><p>The worklist shows the highest scores as the model produced them. Mistakes were left in, so press "Not waste" when you see one. Only a few scenes were held back, to protect people's homes and privacy.</p>` : "<p>Hand labelling is under way. No accuracy figure is claimed until it is finished.</p>"}
   <h2>What it cannot tell you</h2><ul>
   <li>Who left the waste, or whether a fine applies. A tied district bag is legal during put-out hours.</li>
   <li>Exact positions from video. They are estimated along the walk.</li>
@@ -144,7 +154,9 @@ async function start() {
   catch { $("#lh").textContent = "The worklist could not be loaded"; $("#sub").textContent = "Check your connection and reload the page."; return; }
   $("#fArea").innerHTML = `<option value="">All areas</option>` + [...new Set(spots.map(s => s.area))].sort().map(a => `<option>${esc(a)}</option>`).join("");
   const b = new maplibregl.LngLatBounds(); spots.forEach(s => b.extend([s.lon, s.lat]));
-  map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", bounds: b, fitBoundsOptions: { padding: 70 }, attributionControl: { compact: true } });
+  map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", bounds: b, fitBoundsOptions: { padding: 70 }, attributionControl: false });
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+  if (innerWidth <= 860) map.once("load", () => $(".maplibregl-ctrl-attrib").classList.remove("maplibregl-compact-show"));
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
   map.on("zoom", zoomed);
   $("#fArea").onchange = () => { drawList(); const l = shown(); if (l.length) { const x = new maplibregl.LngLatBounds(); l.forEach(s => x.extend([s.lon, s.lat])); map.fitBounds(x, { padding: 90, maxZoom: 16.5 }); } };
