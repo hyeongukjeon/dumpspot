@@ -4,6 +4,8 @@
 
 Built for [Arbiter Hacks V1](https://arbiter-hacks-v1.devpost.com), Theme Track: Rethinking Waste.
 
+**Try it: https://hyeongukjeon.github.io/dumpspot/**
+
 ![The worklist and map, with one place open](docs/img/worklist.png)
 
 ## The problem
