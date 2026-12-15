@@ -1,9 +1,10 @@
 """Step 4. Turn raw SAM 3 instances into waste items lying in the street.
 
-Three checks remove what is not waste left on the ground:
+Four checks remove what is not waste left on the ground:
   carried  - the item touches a person and either ends above that person's feet or the feet are out of
              frame, so someone is holding it
   binned   - the item sits inside a trash bin
+  lookalike - a look-alike prompt (bench, cabinet, sandbag ...) scores higher on the same pixels
   tiny     - the item is too small to be judged
 Overlapping detections from different prompts are merged into one item (best score wins).
 Writes outputs/items.parquet (every candidate, with the reason it was dropped) and frame_stats.parquet.
@@ -27,6 +28,7 @@ CTX_MIN = 0.4        # score for sidewalk, road, bin and person masks
 MIN_AREA = 0.00015   # share of the image
 TOUCH = 0.02         # gap to a person, as a share of that person's height
 LIFT = 0.04          # how far above the feet a carried item ends, same unit
+SOLID = {"x_cabinet", "x_bench", "x_planter", "x_sandbag", "x_cart", "x_manhole", "x_handbag"}  # must match in both directions; leaves only cover
 SMALL = {"litter", "bottle", "cup", "can"}
 
 
@@ -54,6 +56,7 @@ def frame_items(r: dict) -> tuple[list[dict], dict]:
     h, w, found = r["h"], r["w"], r["found"]
     walk, road, bins = (union(found, c, h, w) for c in ("sidewalk", "road", "bin"))
     people = [(d["box"], unrle(d["rle"], h, w)) for d in found if d["cls"] == "person" and d["score"] >= CTX_MIN]
+    rivals = [(d["cls"], d["score"], unrle(d["rle"], h, w)) for d in found if d["cls"].startswith("x_")]
     items, taken = [], []
     for d in sorted((d for d in found if d["cls"] in WASTE), key=lambda d: -d["score"]):
         m = unrle(d["rle"], h, w)
@@ -67,6 +70,7 @@ def frame_items(r: dict) -> tuple[list[dict], dict]:
         base &= ~m
         why = ("tiny" if m.sum() < MIN_AREA * h * w else
                "binned" if (m & bins).sum() > 0.5 * m.sum() else
+               "lookalike" if any(s > d["score"] and (m & t).sum() > 0.5 * max(m.sum(), t.sum() * (c in SOLID)) for c, s, t in rivals) else
                "carried" if carried(d["box"], m, people) else "")
         items.append({"frame": r["frame"], "cls": d["cls"], "score": d["score"], "x0": x0, "y0": y0, "x1": x1, "y1": y1,
                       "w": w, "h": h, "area": int(m.sum()), "dropped": why,

@@ -1,4 +1,4 @@
-"""Step 3. Segment waste, sidewalk and privacy regions with SAM 3 text prompts.
+"""Step 3. Segment waste, its surroundings and look-alikes with SAM 3 text prompts.
 
 Each image is encoded once, then queried once per prompt. Every instance is kept with its score from
 a low floor, so the working threshold can be chosen later on labelled frames without re-running.
@@ -37,9 +37,18 @@ PROMPTS = {
     "bin": ("context", "trash bin"),
     "sidewalk": ("context", "sidewalk"),
     "road": ("context", "road"),
-    "person": ("privacy", "person"),
-    "plate": ("privacy", "license plate"),
+    "person": ("context", "person"),
+    # look-alikes: asked only so that they can outbid a waste prompt on the same pixels
+    "x_cabinet": ("lookalike", "electrical cabinet"),
+    "x_bench": ("lookalike", "bench"),
+    "x_planter": ("lookalike", "planter"),
+    "x_sandbag": ("lookalike", "sandbag"),
+    "x_cart": ("lookalike", "hand cart"),
+    "x_manhole": ("lookalike", "manhole cover"),
+    "x_leaves": ("lookalike", "fallen leaves"),
+    "x_handbag": ("lookalike", "handbag"),
 }
+BATCH = 7  # prompts per pass; fits in 8 GB
 
 
 def rle(mask: np.ndarray) -> list[int]:
@@ -66,18 +75,30 @@ class Segmenter:
         tok = self.proc(text=[p for _, p in prompts.values()], return_tensors="pt", padding=True)
         self.ids, self.att = tok["input_ids"].to(self.device), tok["attention_mask"].to(self.device)
 
+    @staticmethod
+    def repeat(vision, n: int):
+        """The same image features, once per prompt."""
+        def grow(v):
+            if torch.is_tensor(v):
+                return v.expand(n, *v.shape[1:]) if v.shape[0] == 1 else v
+            return type(v)(grow(x) for x in v) if isinstance(v, (list, tuple)) else v
+        return type(vision)(**{k: grow(v) for k, v in vision.items()})
+
     @torch.inference_mode()
     def __call__(self, image: Image.Image) -> list[dict]:
         x = self.proc(images=image, return_tensors="pt")
         vision = self.model.get_vision_features(pixel_values=x["pixel_values"].to(self.device, self.dtype))
         found = []
-        for i, key in enumerate(self.prompts):
-            res = self.model(vision_embeds=vision, input_ids=self.ids[i:i + 1], attention_mask=self.att[i:i + 1])
-            post = self.proc.post_process_instance_segmentation(
-                res, threshold=FLOOR, mask_threshold=0.5, target_sizes=[(image.height, image.width)])[0]
-            for s, b, m in zip(post["scores"].float().tolist(), post["boxes"].float().tolist(), post["masks"].bool().cpu().numpy()):
-                if m.any():
-                    found.append({"cls": key, "score": round(s, 3), "box": [round(v) for v in b], "area": int(m.sum()), "rle": rle(m)})
+        keys = list(self.prompts)
+        for i in range(0, len(keys), BATCH):
+            ids = self.ids[i:i + BATCH]
+            res = self.model(vision_embeds=self.repeat(vision, len(ids)), input_ids=ids, attention_mask=self.att[i:i + BATCH])
+            posts = self.proc.post_process_instance_segmentation(
+                res, threshold=FLOOR, mask_threshold=0.5, target_sizes=[(image.height, image.width)] * len(ids))
+            for key, post in zip(keys[i:i + BATCH], posts):
+                for s, b, m in zip(post["scores"].float().tolist(), post["boxes"].float().tolist(), post["masks"].bool().cpu().numpy()):
+                    if m.any():
+                        found.append({"cls": key, "score": round(s, 3), "box": [round(v) for v in b], "area": int(m.sum()), "rle": rle(m)})
         return found
 
 

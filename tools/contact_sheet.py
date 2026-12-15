@@ -1,58 +1,47 @@
-"""Local review sheets of detected masks (not blurred, never publish).
+"""Local review sheets of kept waste items, cropped around the detections (not blurred, never publish).
 
-Usage: python tools/contact_sheet.py RUN [--cls bag,bag_pile] [--min 0.4] [--n 12] [--out NAME]
+Usage: python tools/contact_sheet.py [--run full] [--min 0.5] [--cls bag,litter] [--n 20] [--page 0] [--out sheet]
 """
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
-import numpy as np
+import pandas as pd
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dumpspot.config import OUT  # noqa: E402
-from dumpspot.segment import PROMPTS, unrle  # noqa: E402
-
-COL = {"bag": (255, 60, 60), "bag_pile": (255, 140, 0), "cardboard": (200, 140, 60), "furniture": (190, 80, 255),
-       "styrofoam": (0, 220, 255), "litter": (255, 230, 0), "bottle": (60, 160, 255), "cup": (255, 90, 200), "can": (0, 255, 140)}
 
 ap = argparse.ArgumentParser()
-ap.add_argument("run")
-ap.add_argument("--cls", default=",".join(k for k, (g, _) in PROMPTS.items() if g == "waste"))
-ap.add_argument("--min", type=float, default=0.4)
-ap.add_argument("--n", type=int, default=12)
+ap.add_argument("--run", default="full")
+ap.add_argument("--cls")
+ap.add_argument("--min", type=float, default=0.5)
+ap.add_argument("--max", type=float, default=1.01)
+ap.add_argument("--n", type=int, default=20)
 ap.add_argument("--page", type=int, default=0)
-ap.add_argument("--cols", type=int, default=4)
+ap.add_argument("--dropped", default="")
 ap.add_argument("--out", default="sheet")
 a = ap.parse_args()
-want = set(a.cls.split(","))
-rows = []
-for line in (OUT / "detections" / f"{a.run}.jsonl").open(encoding="utf-8"):
-    r = json.loads(line)
-    hits = [d for d in r["found"] if d["cls"] in want and d["score"] >= a.min]
-    if hits:
-        rows.append((max(d["score"] for d in hits), r, hits))
-rows.sort(key=lambda x: -x[0])
-print(len(rows), "frames match")
-rows = rows[a.page * a.n:(a.page + 1) * a.n]
-W, H = 480, 480
-sheet = Image.new("RGB", (W * a.cols, H * -(-len(rows) // a.cols)), "black")
-for i, (_, r, hits) in enumerate(rows):
-    im = np.asarray(Image.open(OUT / "frames" / f"{r['frame']}.jpg").convert("RGB")).astype(float)
-    for d in hits:
-        m = unrle(d["rle"], r["h"], r["w"])
-        im[m] = im[m] * 0.5 + np.array(COL.get(d["cls"], (0, 255, 0))) * 0.5
-    pic = Image.fromarray(im.astype(np.uint8))
-    dr = ImageDraw.Draw(pic)
-    for d in hits:
-        dr.rectangle(d["box"], outline=COL.get(d["cls"], (0, 255, 0)), width=4)
-        dr.text((d["box"][0] + 4, max(d["box"][1] - 34, 0)), f"{d['cls']} {d['score']:.2f}", fill="white", font_size=30, stroke_width=3, stroke_fill="black")
-    pic.thumbnail((W - 6, H - 28))
-    x, y = i % a.cols * W, i // a.cols * H
-    sheet.paste(pic, (x, y + 24))
-    ImageDraw.Draw(sheet).text((x + 4, y + 2), r["frame"], fill="white", font_size=18)
+d = pd.read_parquet(OUT / f"items{'' if a.run == 'full' else '_' + a.run}.parquet")
+d = d[(d.dropped == a.dropped) & (d.score >= a.min) & (d.score < a.max)]
+if a.cls:
+    d = d[d.cls.isin(a.cls.split(","))]
+d = d.sample(frac=1, random_state=7) if a.run == "full" else d.sort_values("score", ascending=False)
+print(len(d), "items")
+d = d.iloc[a.page * a.n:(a.page + 1) * a.n]
+W, H = 384, 320
+sheet = Image.new("RGB", (W * 5, H * -(-len(d) // 5)), "black")
+for i, r in enumerate(d.itertuples()):
+    im = Image.open(OUT / "frames" / f"{r.frame}.jpg").convert("RGB")
+    cx, cy = (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2
+    hw = max((r.x1 - r.x0) * 1.2, (r.y1 - r.y0) * 1.5, 130)
+    hh = hw * (H - 22) / W
+    box = [int(cx - hw), int(cy - hh), int(cx + hw), int(cy + hh)]
+    ImageDraw.Draw(im).rectangle([r.x0 - 3, r.y0 - 3, r.x1 + 3, r.y1 + 3], outline=(255, 60, 60), width=max(2, int(hw / 120)))
+    x, y = i % 5 * W, i // 5 * H
+    sheet.paste(im.crop(box).resize((W - 4, H - 24)), (x, y + 22))
+    ImageDraw.Draw(sheet).text((x + 3, y + 1), f"{r.cls} {r.score:.2f}  {r.frame[2:]}", fill="white", font_size=16)
 (OUT / "review").mkdir(exist_ok=True)
 sheet.save(OUT / "review" / f"{a.out}.jpg", quality=85)
