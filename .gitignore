@@ -8,3 +8,6 @@ data/*
 !data/labels.csv
 outputs/
 docs/brief/
+# published images: committed only after the blur has been checked by eye
+web/frames/
+web/data/

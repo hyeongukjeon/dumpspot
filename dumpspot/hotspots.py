@@ -10,6 +10,7 @@ Usage: python -m dumpspot.hotspots [--thr 0.5]
 from __future__ import annotations
 
 import argparse
+import json
 import math
 
 import pandas as pd
@@ -27,10 +28,14 @@ def family(cls: str) -> str:
     return "small" if cls in SMALL else "bulky" if cls == "furniture" else "bags"
 
 
-def score(cover: float, count: int, pile: bool, bulky: bool) -> float:
-    """0 to 100. cover = waste pixels / sidewalk pixels, full marks at 10 %; count saturates at 6 items."""
-    return round(WEIGHTS["cover"] * min(cover / 0.10, 1) + WEIGHTS["count"] * min(count / 6, 1)
-                 + WEIGHTS["pile"] * pile + WEIGHTS["bulky"] * bulky, 1)
+def parts(cover: float, count: int, pile: bool, bulky: bool) -> dict:
+    """Points per part. cover = waste pixels / sidewalk pixels, full marks at 10 %; count saturates at 6 items."""
+    return {"cover": WEIGHTS["cover"] * min(cover / 0.10, 1), "count": WEIGHTS["count"] * min(count / 6, 1),
+            "pile": WEIGHTS["pile"] * bool(pile), "bulky": WEIGHTS["bulky"] * bool(bulky)}
+
+
+def score(*a) -> float:
+    return round(sum(parts(*a).values()), 1)
 
 
 def cell(lat: float, lon: float) -> tuple[int, int]:
@@ -93,6 +98,7 @@ def main() -> None:
     c = cells(s, fr.rename(columns={"place": "area"}))
     s.to_parquet(OUT / "sightings.parquet")
     c.to_parquet(OUT / "cells.parquet")
+    (OUT / "run.json").write_text(json.dumps({"threshold": a.thr}))
     print(f"{len(s)} sightings, {int((c.sightings > 0).sum())} of {len(c)} walked cells have waste")
     print(s.groupby("family").size().to_string())
     print(c.head(15).to_string())

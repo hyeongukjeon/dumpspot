@@ -3,7 +3,7 @@
 The page never shows model output, so labels stay independent. Every answer is written straight to
 data/labels.csv (frame ids and click positions only, no images).
 
-Usage: python tools/label_server.py            then open http://localhost:8765
+Usage: python tools/label_server.py            then open http://localhost:8791
 Needs: data/label_set.csv, written by python -m dumpspot.sample
 """
 from __future__ import annotations
@@ -71,6 +71,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
     print(f"http://localhost:{port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
